@@ -1,0 +1,16 @@
+name: JisanAreasExample
+version: 1.0.0
+main: example\Main
+api: 5.0.0
+author: rubenjisan
+description: Plugin de ejemplo mínimo que usa la librería JisanAreas (virion embebido con Poggit o Composer).
+commands:
+  parcela:
+    description: Gestiona parcelas de ejemplo
+    usage: /parcela <crear|reclamar|info|miembro|borrar> [...]
+    permission: jisanareasexample.use
+permissions:
+  jisanareasexample.use:
+    default: true
+  jisanareasexample.admin:
+    default: op

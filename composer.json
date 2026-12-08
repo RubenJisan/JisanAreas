@@ -1,0 +1,27 @@
+{
+    "name": "rubenjisan/jisanareas",
+    "description": "Librería de áreas 3D con prioridades y permisos para PocketMine-MP 5.x (virion / Composer).",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.1"
+    },
+    "require-dev": {
+        "pocketmine/pocketmine-mp": "^5.0",
+        "sof3/libasynql": "4.2.3",
+        "phpunit/phpunit": "^10.0"
+    },
+    "suggest": {
+        "sof3/libasynql": "Solo necesaria si usas Storage\\DatabaseStorage (SQLite/MySQL)."
+    },
+    "autoload": {
+        "psr-4": {
+            "rubenjisan\\JisanAreas\\": "src/rubenjisan/JisanAreas/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "rubenjisan\\JisanAreas\\Tests\\": "tests/"
+        }
+    }
+}

@@ -1,0 +1,8 @@
+name: JisanAreas
+version: 1.0.0
+antigen: rubenjisan\JisanAreas
+api: 5.0.0
+php:
+  - 8.1
+authors:
+  - rubenjisan
