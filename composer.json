@@ -27,7 +27,7 @@
     "extra": {
         "virion": {
         "spec": "3.1",
-        "namespace-root": "rubenjisan\\JisanUtils"
+        "namespace-root": "rubenjisan\\JisanAreas"
         }
     }
 }
