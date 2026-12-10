@@ -23,5 +23,11 @@
         "psr-4": {
             "rubenjisan\\JisanAreas\\Tests\\": "tests/"
         }
+    },
+    "extra": {
+        "virion": {
+        "spec": "3.1",
+        "namespace-root": "rubenjisan\\JisanUtils"
+        }
     }
 }
