@@ -9,7 +9,9 @@ use InvalidArgumentException;
 use pocketmine\entity\Location;
 use rubenjisan\JisanAreas\Exception\AreaException;
 use rubenjisan\JisanAreas\Exception\InvalidAreaException;
+use function bin2hex;
 use function floor;
+use function random_bytes;
 
 /**
  * Builder fluido de Area. Aplica la regla de argumentos vacíos: null o "" no ejecutan nada y se conserva el valor anterior;
@@ -19,6 +21,9 @@ use function floor;
  * y toma el mundo de las Location. También se aceptan seis enteros con setBounds() (más setWorld()).
  */
 final class AreaBuilder{
+
+	/** Prefijo de los ids generados automáticamente (ver setId()). */
+	public const AUTO_ID_PREFIX = "area_";
 
 	private ?string $id = null;
 	private ?string $name = null;
@@ -44,6 +49,11 @@ final class AreaBuilder{
 	/** @var array<string, Closure> */
 	private array $conditions = [];
 
+	/**
+	 * Id del área. OPCIONAL: si no se define (o se pasa null / ""), al construir el área se genera uno automáticamente con el
+	 * formato "area_" + 16 caracteres hexadecimales aleatorios (ej: "area_9f3a1c7be2d04a68"). El id generado se obtiene del
+	 * Area devuelta (getId()), del $onSuccess de register() o del $onSuccess del modo creación.
+	 */
 	public function setId(?string $id) : self{
 		if($id !== null && $id !== ""){
 			$this->id = $id;
@@ -215,34 +225,39 @@ final class AreaBuilder{
 	/**
 	 * Valida y construye el Area. NO la registra en ningún servicio.
 	 *
-	 * @throws InvalidAreaException si falta el id, el mundo o los límites, o si las Location son de mundos distintos.
+	 * Si no se definió id (setId), se genera uno automático. Con $service se garantiza además que no coincida con ningún
+	 * área ya cargada en ese servicio; sin $service (build() a secas) se confía en que el id aleatorio de 64 bits no
+	 * colisiona (si aun así se registra uno repetido, AreaService::addArea() lo rechaza con DuplicateAreaException).
+	 * Cada llamada a build() sin id genera un id NUEVO.
+	 *
+	 * @param AreaService|null $service servicio contra el que comprobar la unicidad del id generado (register() lo pasa solo)
+	 * @throws InvalidAreaException si falta el mundo o los límites, o si las Location son de mundos distintos.
 	 */
-	public function build() : Area{
-		if($this->id === null){
-			throw new InvalidAreaException("Falta el id del área (setId)");
-		}
-		$id = $this->id;
+	public function build(?AreaService $service = null) : Area{
+		// Solo para mensajes de error: el id automático se genera al final, cuando ya se sabe que el área es válida.
+		$label = $this->id ?? "(id automático)";
 		$world = $this->world;
 		$b = [0, 0, 0, 0, 0, 0];
 
 		if($this->pos1 !== null || $this->pos2 !== null){
 			if($this->pos1 === null || $this->pos2 === null){
-				throw new InvalidAreaException("Área '$id': faltan pos1 o pos2");
+				throw new InvalidAreaException("Área '$label': faltan pos1 o pos2");
 			}
 			if($this->pos1[0] !== $this->pos2[0]){
-				throw new InvalidArgumentException("Área '$id': pos1 y pos2 están en mundos distintos ({$this->pos1[0]} / {$this->pos2[0]})");
+				throw new InvalidArgumentException("Área '$label': pos1 y pos2 están en mundos distintos ({$this->pos1[0]} / {$this->pos2[0]})");
 			}
 			$world = $this->pos1[0];
 			$b = [$this->pos1[1], $this->pos1[2], $this->pos1[3], $this->pos2[1], $this->pos2[2], $this->pos2[3]];
 		}elseif($this->bounds !== null){
 			$b = $this->bounds;
 		}elseif(!$this->worldWide){
-			throw new InvalidAreaException("Área '$id': faltan los límites (setPositions o setBounds)");
+			throw new InvalidAreaException("Área '$label': faltan los límites (setPositions o setBounds)");
 		}
 		if($world === null){
-			throw new InvalidAreaException("Área '$id': falta el mundo (setWorld o Location)");
+			throw new InvalidAreaException("Área '$label': falta el mundo (setWorld o Location)");
 		}
 
+		$id = $this->id ?? self::generateId($service);
 		$area = new Area($id, $world, $b[0], $b[1], $b[2], $b[3], $b[4], $b[5], $this->ignoreY, $this->worldWide);
 		if($this->name !== null){
 			$area->setName($this->name);
@@ -281,8 +296,19 @@ final class AreaBuilder{
 	 * @throws AreaException
 	 */
 	public function register(AreaService $service, ?Closure $onSuccess = null, ?Closure $onFail = null) : ?Area{
-		$area = $this->build();
+		$area = $this->build($service);
 		return $service->addArea($area, $this->denyOverlap, $onSuccess, $onFail) ? $area : null;
+	}
+
+	/**
+	 * Id automático: "area_" + 16 hex aleatorios (random_bytes, 64 bits). Con $service se repite hasta que no exista ya en
+	 * memoria; el azar de 64 bits cubre además lo que aún no se cargó desde una base de datos asíncrona.
+	 */
+	private static function generateId(?AreaService $service) : string{
+		do{
+			$id = self::AUTO_ID_PREFIX . bin2hex(random_bytes(8));
+		}while($service !== null && $service->hasArea($id));
+		return $id;
 	}
 
 	/**

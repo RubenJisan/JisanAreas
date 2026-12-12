@@ -18,7 +18,8 @@ use Throwable;
  * momento se crea el área (o se ejecuta onCreate si se definió) y la sesión termina. Si pos2 queda en otro mundo que
  * pos1, ese golpe se toma como nueva pos1.
  *
- * Sin onCreate: se registra el área con el builder de datos (necesita al menos setId, o fallará y se avisará en consola).
+ * Sin onCreate: se registra el área con el builder de datos. El id es opcional: si el builder no lo trae se genera uno
+ * automático (ver AreaBuilder::setId()); se obtiene en onSuccess(Area).
  */
 final class CreationMode{
 
@@ -84,7 +85,7 @@ final class CreationMode{
 	}
 
 	/**
-	 * Solo para la creación POR DEFECTO (sin onCreate): se llama si no se pudo crear (falta el id, id duplicado, se solapa
+	 * Solo para la creación POR DEFECTO (sin onCreate): se llama si no se pudo crear (id duplicado, se solapa
 	 * con otra área si el builder tiene setDenyOverlap(true), etc.). Sin esta lambda se avisa en consola.
 	 * Firma: fn(AreaException $motivo, ?Area $area): void  ($area es null si ni siquiera se pudo construir)
 	 *
@@ -148,7 +149,7 @@ final class CreationMode{
 				$this->service->getPlugin()->getLogger()->warning("JisanAreas: no se pudo crear el área del modo creación: " . $e->getMessage());
 			});
 		}catch(AreaException|InvalidArgumentException $e){
-			// build() puede fallar antes de llegar al servicio (falta el id, límites...): mismo aviso/lambda.
+			// build() puede fallar antes de llegar al servicio (límites, mundos distintos...): mismo aviso/lambda.
 			if($this->onFail !== null){
 				($this->onFail)($e instanceof AreaException ? $e : new \rubenjisan\JisanAreas\Exception\InvalidAreaException($e->getMessage(), 0, $e), null);
 			}else{

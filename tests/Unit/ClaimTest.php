@@ -299,15 +299,20 @@ final class ClaimTest extends TestCase{
 		self::assertFalse($s->hasArea("segunda"));
 	}
 
-	public function testCreationModeMissingIdGoesToOnFail() : void{
+	public function testCreationModeMissingIdGeneratesIdAndCallsOnSuccess() : void{
 		$s = $this->build();
 		$p = new Player("j", new Position(0, 64, 0, $this->world));
-		$got = null;
-		$s->enableCreationMode($p)->onFail(function(AreaException $e, ?Area $a) use (&$got) : void{ $got = [$e->getMessage(), $a]; });
+		$created = null;
+		$failed = false;
+		$s->enableCreationMode($p)
+			->onSuccess(function(Area $a) use (&$created) : void{ $created = $a; })
+			->onFail(function() use (&$failed) : void{ $failed = true; });
 		$this->server->pm->fire(new BlockBreakEvent($p, new FakeBlock(new Position(0, 64, 0, $this->world))));
 		$this->server->pm->fire(new BlockBreakEvent($p, new FakeBlock(new Position(3, 64, 3, $this->world))));
-		self::assertStringContainsString("Falta el id", $got[0]);
-		self::assertNull($got[1]);
+		self::assertFalse($failed);
+		self::assertNotNull($created);
+		self::assertTrue(str_starts_with($created->getId(), "area_"));
+		self::assertSame($created, $s->getArea($created->getId()));
 	}
 
 	public function testFactionClaimScenario() : void{

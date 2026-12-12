@@ -78,6 +78,10 @@ El bypass del propietario no depende de la condición. **Las lambdas no se persi
 
 ## Áreas
 
+- **El id es opcional** (`setId()`): si no lo defines (o pasas `null` / `""`) la librería genera uno al construir el área, con el
+  formato `area_` + 16 hexadecimales aleatorios (ej. `area_9f3a1c7be2d04a68`). Recupéralo con `$area->getId()`, con el `$onSuccess`
+  de `register()` o con el `onSuccess` del modo creación. Cada `build()` sin id genera uno nuevo. Si necesitas ids legibles o
+  predecibles (ej. `claim_<jugador>`), sigue usando `setId()`. El constructor directo `new Area($id, ...)` sigue exigiendo id.
 - Límites enteros **inclusivos**; pos1/pos2 en cualquier orden (se normalizan, `floor` de cada coordenada).
 - `setIgnoreY(true)`: todo el alto (la contención ignora Y). `setWorldWide(true)`: **todo el mundo**, sin límites y sin indexar por chunk.
 - Propiedades libres (`setProperty`): `string|int|float|bool` y arrays de esos; lo demás lanza `InvalidPropertyException`.
@@ -205,7 +209,7 @@ definiste (recibe el builder ya con los límites). La sesión es de un solo uso.
 - `$fullHeight = true`: las Y se fijan al **mínimo y máximo reales del mundo** (`World::getMinY()` y `getMaxY() - 1`).
 - `->onPos1(fn(Player $p, Location $pos1): void)` se ejecuta cada vez que el jugador elige pos1 (para mostrar un mensaje, una partícula, etc.).
 - Sin `onCreate` el área se registra por defecto (respetando `setDenyOverlap()` del builder de datos); `->onSuccess(fn(Area))` y
-  `->onFail(fn(AreaException, ?Area))` reciben el resultado. Sin `onFail`, un fallo (falta el id, solape...) se avisa en consola y no se crea.
+  `->onFail(fn(AreaException, ?Area))` reciben el resultado. Sin `onFail`, un fallo (solape, id duplicado...) se avisa en consola y no se crea.
 - Si pos2 cae en otro mundo que pos1, ese golpe se toma como nueva pos1.
 - `disableCreationMode($player)` cancela la sesión; también se limpia al salir el jugador.
 
